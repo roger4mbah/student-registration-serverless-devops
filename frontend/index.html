@@ -178,13 +178,14 @@
 
         </div>
     </div>
+    <script src="/config.js"></script>
     <script>
         /*
          * Configure this endpoint after API Gateway is deployed.
          * Do not use an old or unverified API endpoint.
          */
-	const API_ENDPOINT = "";
 
+	const API_ENDPOINT = window.APP_CONFIG.API_ENDPOINT;
         const PAGE_SIZE = 10;
 
         let nextToken = null;

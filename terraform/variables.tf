@@ -16,3 +16,9 @@ variable "environment" {
   default     = "dev"
 }
 
+
+variable "frontend_origin" {
+  description = "Allowed browser origin for API requests"
+  type        = string
+  default     = "http://localhost:8084"
+}
