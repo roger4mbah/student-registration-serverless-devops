@@ -1,228 +1,386 @@
-# Student Registration Serverless DevOps Project
+# Student Registration – Serverless DevOps Project
 
-A hands-on, production-oriented DevOps project that modernizes a student registration application and demonstrates end-to-end AWS cloud engineering, Infrastructure as Code, CI/CD, security automation, containerization, monitoring, logging, and observability.
+A hands-on AWS and DevOps engineering project demonstrating serverless application development, Infrastructure as Code, containerization, Kubernetes, CI/CD, DevSecOps, monitoring, and observability.
 
-The project uses an AWS serverless architecture as its foundation and progressively introduces industry-standard DevOps tools and practices.
+The project modernizes a student registration application and brings together AWS serverless services and a locally operated Kubernetes environment.
 
-## 1. Project Objectives
+## 1. Project Overview
 
-- Modernize and secure an existing Python-based serverless application.
-- Build repeatable AWS infrastructure using Terraform.
-- Implement automated CI/CD with Jenkins and GitHub.
-- Apply DevSecOps practices throughout the development lifecycle.
-- Secure application credentials and integration tokens using AWS Secrets Manager.
-- Implement centralized logging, monitoring, alerting, and distributed tracing.
-- Explore Prometheus, Grafana, and Loki for metrics visualization and log aggregation.
-- Develop practical skills that demonstrate real-world Cloud, DevOps, and SRE engineering capabilities.
+The application provides a student registration portal with the ability to:
 
-## 2. Application Architecture
+- Register students through a web interface.
+- Retrieve and display registered students.
+- Store registration records in Amazon DynamoDB.
+- Expose application functionality through Amazon API Gateway and AWS Lambda.
 
-The application is a student registration portal.
+The project also demonstrates practical DevOps engineering practices, including Terraform-managed infrastructure, container image hardening, Kubernetes deployments, automated testing, and security scanning.
 
-The initial architecture consists of:
+## 2. Architecture
 
-- Frontend: HTML, Bootstrap, JavaScript, hosted on an EC2 instance running Apache.
-- API: Amazon API Gateway.
-- Compute: AWS Lambda functions written in Python.
-- Database: Amazon DynamoDB.
+The current implementation consists of an AWS serverless backend and a locally deployed Kubernetes frontend.
 
-The architecture will be progressively improved, including evaluating S3 and CloudFront for serverless frontend hosting.
+### AWS backend
+
+- **Amazon API Gateway (HTTP API):** Exposes the student registration endpoints.
+- **AWS Lambda:** Executes the student registration and student listing operations.
+- **Amazon DynamoDB:** Persists student registration records.
+- **AWS IAM:** Provides execution permissions and service access controls.
+- **Amazon CloudWatch:** Stores Lambda application logs.
+
+### Frontend and local Kubernetes environment
+
+- **HTML, CSS, JavaScript:** Browser-based student registration interface.
+- **Nginx:** Serves the frontend application.
+- **Docker:** Packages the frontend into a hardened container image.
+- **kind:** Provides the local Kubernetes cluster.
+- **Kubernetes:** Manages frontend deployments, services, health checks, and container security settings.
+- **Helm:** Packages and validates Kubernetes application configurations.
+
+### Architecture flow
+
+```text
+                 Browser
+                    |
+                    v
+          Kubernetes Frontend
+             (Nginx / Docker)
+                    |
+                    | HTTPS
+                    v
+             Amazon API Gateway
+                    |
+             +------+------+
+             |             |
+             v             v
+        Signup Lambda   List Lambda
+             |             |
+             +------+------+
+                    |
+                    v
+              DynamoDB
+```
+
+The frontend is currently deployed locally on kind, while the backend services run in AWS.
 
 ## 3. Technology Stack
 
-### Cloud Infrastructure and AWS Services
-
-| Technology | Purpose |
+| Area | Technologies |
 |---|---|
-| AWS | Primary cloud platform |
-| Amazon API Gateway | Application API endpoints |
-| AWS Lambda | Serverless application compute |
-| Amazon DynamoDB | Student registration database |
-| Amazon EC2 | Initial frontend hosting |
-| Amazon S3 | Static assets, deployment artifacts and backups where appropriate |
-| Amazon CloudFront | CDN and frontend delivery |
-| AWS IAM | Identity and access management |
-| AWS Secrets Manager | Secure storage and retrieval of application secrets and integration credentials |
-| AWS KMS | Encryption key management |
-| Amazon CloudWatch | Application logs, metrics, dashboards and alarms |
-| AWS CloudTrail | API activity and auditing |
-| AWS X-Ray / OpenTelemetry | Distributed tracing and application observability |
+| Cloud | AWS |
+| API | Amazon API Gateway HTTP API |
+| Serverless compute | AWS Lambda, Python 3.12 |
+| Database | Amazon DynamoDB |
+| Infrastructure as Code | Terraform |
+| Frontend | HTML, CSS, JavaScript |
+| Web server | Nginx Unprivileged |
+| Containers | Docker |
+| Kubernetes | Kubernetes, kind |
+| Package management | Helm |
+| CI/CD | Jenkins, GitHub Actions |
+| Testing | Pytest, Moto |
+| Code quality | Ruff |
+| Python security | Bandit |
+| Container security | Trivy |
+| Kubernetes validation | Kubeconform |
+| Metrics | Prometheus |
+| Dashboards | Grafana |
+| Log aggregation | Loki |
+| Log collection | Grafana Alloy |
+| Alerting | Alertmanager, Slack |
+| Version control | Git, GitHub |
 
-### Infrastructure as Code
+## 4. AWS Infrastructure and Terraform
 
-| Technology | Purpose |
+AWS infrastructure is defined and managed using Terraform.
+
+Current infrastructure includes:
+
+- DynamoDB table using on-demand billing (`PAY_PER_REQUEST`).
+- Student signup Lambda function.
+- Student listing Lambda function.
+- IAM roles and policies for Lambda execution.
+- CloudWatch log groups with seven-day retention.
+- API Gateway HTTP API.
+- API Gateway routes for student registration and listing.
+- Lambda invocation permissions.
+- API Gateway CORS configuration.
+
+### API endpoints
+
+| Method | Endpoint | Function |
+|---|---|---|
+| POST | `/students` | Register a student |
+| GET | `/students` | Retrieve registered students |
+
+The API is deployed in AWS region `us-east-1`.
+
+### Terraform commands
+
+Initialize Terraform:
+
+```bash
+terraform -chdir=terraform init
+```
+
+Validate configuration:
+
+```bash
+terraform -chdir=terraform validate
+```
+
+Review infrastructure changes:
+
+```bash
+terraform -chdir=terraform plan
+```
+
+Retrieve the deployed API endpoint:
+
+```bash
+terraform -chdir=terraform output -raw api_endpoint
+```
+
+**Important:** Review Terraform plans carefully before applying changes. Destructive operations should be explicitly reviewed and approved.
+
+## 5. Frontend Containerization and Security
+
+The frontend is packaged using a custom Dockerfile based on:
+
+`nginxinc/nginx-unprivileged:alpine`
+
+Container hardening includes:
+
+- Non-root execution using UID 101.
+- Alpine package security updates.
+- Unprivileged Nginx operation on port 8080.
+- Custom Nginx configuration.
+- Health-check endpoint at `/health`.
+- Security-related HTTP response headers.
+- Access and error logs directed to standard output and standard error.
+
+### Build-time API configuration
+
+The API endpoint is separated from the frontend application code using `frontend/config.js`.
+
+The Dockerfile accepts an `API_ENDPOINT` build argument, allowing the same frontend source to be built with different backend endpoints.
+
+Example:
+
+```bash
+API_URL=$(terraform -chdir=terraform output -raw api_endpoint)
+
+docker build \
+  --build-arg API_ENDPOINT="$API_URL" \
+  -t student-registration-frontend:dev-hardened-v3 \
+  ./frontend
+```
+
+The endpoint is public application configuration, not a secret. Sensitive credentials must never be passed through Docker build arguments.
+
+## 6. Kubernetes Deployment
+
+The frontend is deployed to a local three-node kind cluster.
+
+The primary frontend Deployment is:
+
+`student-registration-frontend`
+
+It uses:
+
+- Two replicas.
+- A Kubernetes ClusterIP Service.
+- Container port 8080.
+- Readiness and liveness probes.
+- CPU and memory requests and limits.
+- Non-root execution.
+- RuntimeDefault seccomp profile.
+- Disabled privilege escalation.
+- Dropped Linux capabilities.
+
+### Load the Docker image into kind
+
+```bash
+kind load docker-image \
+  student-registration-frontend:dev-hardened-v3 \
+  --name student-registration
+```
+
+### Update the Deployment
+
+```bash
+kubectl set image deployment/student-registration-frontend \
+  frontend=student-registration-frontend:dev-hardened-v3
+```
+
+### Verify rollout
+
+```bash
+kubectl rollout status deployment/student-registration-frontend
+```
+
+### Access the frontend locally
+
+```bash
+kubectl port-forward svc/student-registration-frontend 8084:80
+```
+
+Open:
+
+`http://localhost:8084`
+
+The local frontend communicates with the deployed AWS API.
+
+## 7. CI/CD and Automated Validation
+
+The repository uses Jenkins and GitHub Actions for different automation responsibilities.
+
+### Jenkins
+
+The Jenkins pipeline supports Python application validation and quality checks, including:
+
+- Automated Python tests using Pytest.
+- Python linting and formatting with Ruff.
+- Static security analysis using Bandit.
+
+### GitHub Actions
+
+Current workflows include:
+
+**Frontend Docker Security Scan**
+
+- Builds the frontend Docker image.
+- Scans the image using Trivy.
+- Fails the workflow when HIGH or CRITICAL vulnerabilities are detected.
+- Uploads the scan report as a workflow artifact.
+
+**Helm Chart Validation**
+
+- Lints the frontend Helm chart.
+- Renders development, staging, and production configurations.
+- Validates rendered Kubernetes manifests using Kubeconform.
+
+These workflows provide automated validation and security checks. They do not currently constitute a fully automated AWS deployment pipeline.
+
+## 8. Monitoring and Observability
+
+A local observability stack is deployed alongside the Kubernetes learning environment.
+
+| Component | Responsibility |
 |---|---|
-| Terraform | Provision and manage AWS infrastructure |
-| Terraform modules | Reusable infrastructure components |
-| TFLint | Terraform configuration linting |
-| Checkov | Infrastructure as Code security scanning |
+| Prometheus | Metrics collection and alert evaluation |
+| Grafana | Metrics and dashboard visualization |
+| Loki | Log aggregation |
+| Grafana Alloy | Kubernetes log collection and forwarding |
+| Alertmanager | Alert routing and notification management |
+| Slack | Alert notifications |
 
-Terraform will own the foundational AWS infrastructure. Application deployment resources will have a clearly defined ownership boundary to avoid multiple tools managing the same resources.
+Prometheus and Alertmanager have been configured with Slack notifications, and Slack delivery has been tested.
 
-### Programming and Application Development
+Alloy collects Kubernetes pod logs and forwards them to Loki.
 
-| Technology | Purpose |
-|---|---|
-| Python | Lambda application development |
-| Boto3 | AWS SDK for Python |
-| HTML / CSS / Bootstrap | Frontend development |
-| JavaScript | Frontend API integration |
-| JSON | API communication and configuration |
+This stack provides hands-on experience with Kubernetes monitoring, log aggregation, alerting, and operational troubleshooting.
 
-### CI/CD and Version Control
+## 9. Application Validation
 
-| Technology | Purpose |
-|---|---|
-| Git | Source code version control |
-| GitHub | Source code repository and pull requests |
-| Jenkins | CI/CD automation |
-| GitHub Webhooks | Trigger pipeline execution |
-| Jenkins Pipeline | Automated build, test, security scan and deployment |
-| AWS IAM federation / GitHub OIDC | Short-lived AWS credentials for CI/CD where supported |
+The following integration tests have been completed:
 
-### Testing and Code Quality
+- Terraform-managed AWS infrastructure deployed successfully.
+- API Gateway GET request successfully retrieves student records.
+- API Gateway POST request successfully registers a student.
+- Registered student records persist in DynamoDB.
+- Frontend successfully retrieves existing student records.
+- Browser-based student registration successfully writes records to AWS.
+- Frontend container runs as a non-root user.
+- Kubernetes frontend Deployment successfully rolls out with two available replicas.
 
-| Technology | Purpose |
-|---|---|
-| Pytest | Automated Python testing |
-| Moto | Mock AWS services during unit tests |
-| Ruff | Python linting and formatting |
-| Bandit | Python security analysis |
-| Boto3 Stubber | Mock AWS SDK responses where useful |
-| Integration tests | Validate interactions with deployed AWS services |
+## 10. Repository Structure
 
-### Containerization and Kubernetes Learning
+```text
+student-registration-serverless-devops/
+│
+├── .github/
+│   └── workflows/
+│       ├── frontend-security-scan.yml
+│       └── helm-validation.yml
+│
+├── frontend/
+│   ├── Dockerfile
+│   ├── config.js
+│   ├── index.html
+│   └── nginx.conf
+│
+├── helm/
+│   └── student-registration-frontend/
+│
+├── k8s/
+│   └── frontend/
+│       └── deployment.yaml
+│
+├── terraform/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   ├── api_gateway.tf
+│   ├── dynamodb.tf
+│   ├── iam.tf
+│   └── lambda.tf
+│
+├── src/
+│   └── lambdas/
+│       ├── signup_students.py
+│       └── list_students.py
+│
+├── tests/
+│
+├── Jenkinsfile
+└── README.md
+```
 
-| Technology | Purpose |
-|---|---|
-| Docker | Container fundamentals, packaging and local development tooling |
-| Docker Compose | Local multi-service development where useful |
-| Trivy | Container image and dependency vulnerability scanning |
-| Kubernetes / kind | Optional local Kubernetes learning environment |
-| Helm | Optional Kubernetes application packaging |
+Additional files may exist in the repository for monitoring configuration, scripts, and project documentation.
 
-The core application is serverless and does not require Kubernetes. Kubernetes and Helm will be treated as an optional learning extension rather than mandatory components of the application architecture.
+## 11. Current Limitations and Future Improvements
 
-### Monitoring, Logging and Observability
+The project is an evolving DevOps portfolio implementation. The following areas remain candidates for further development:
 
-| Technology | Purpose |
-|---|---|
-| Amazon CloudWatch | Native AWS metrics, logs, dashboards and alarms |
-| Prometheus | Metrics collection and monitoring concepts |
-| Grafana | Metrics visualization and dashboards |
-| Loki | Centralized log aggregation |
-| Grafana Alloy | Log and telemetry collection and forwarding |
-| Alertmanager | Prometheus alert routing and notification management |
-| OpenTelemetry | Standardized telemetry instrumentation |
-| AWS X-Ray | Distributed tracing for AWS application components |
-| Slack | Operational alerts and deployment notifications |
+- Implement API authentication and authorization.
+- Introduce environment-specific deployment configuration and promotion.
+- Automate AWS infrastructure and application deployment through CI/CD.
+- Evaluate remote Terraform state management and state locking.
+- Improve frontend and backend configuration separation.
+- Expand application monitoring, dashboards, and alert coverage.
+- Implement backup and recovery procedures.
+- Add integration and end-to-end testing to automated pipelines.
+- Evaluate AWS-native frontend hosting and delivery options.
+- Improve production-readiness, operational reliability, and security controls.
 
-CloudWatch will be the initial monitoring and logging foundation. Prometheus, Grafana and Loki will be introduced as additional observability capabilities where technically appropriate.
+**Security note:** The current API Gateway endpoints do not enforce user authentication. The deployment is intended for development and demonstration, not unrestricted production use.
 
-For serverless workloads, we'll evaluate Amazon Managed Service for Prometheus and Amazon Managed Grafana or a cost-conscious self-managed alternative before selecting an implementation.
+## 12. Development Environment
 
-### DevSecOps and Security
+The project has been developed using:
 
-| Technology | Purpose |
-|---|---|
-| AWS Secrets Manager | Secure runtime secrets and integration credentials |
-| AWS KMS | Encryption |
-| AWS IAM | Least-privilege access controls |
-| AWS CloudTrail | Auditing |
-| Bandit | Python security scanning |
-| Checkov | Terraform security scanning |
-| Trivy | Dependency and container vulnerability scanning |
-| Gitleaks | Detect secrets accidentally committed to Git |
-| Dependency scanning | Identify vulnerable application libraries |
-| Branch protection | Protect the main GitHub branch |
-| Pull request reviews | Enforce controlled code changes |
+- Ubuntu 24.04 LTS under WSL2.
+- Docker Desktop.
+- kind Kubernetes cluster.
+- Helm.
+- Terraform.
+- AWS CLI.
+- Git and GitHub.
+- Jenkins.
 
-Secrets must never be committed to GitHub, embedded in application packages, exposed in CI/CD logs, or stored as plaintext in configuration files.
+AWS infrastructure is deployed in `us-east-1`.
 
-Lambda functions should use narrowly scoped execution roles. Jenkins should use short-lived AWS credentials rather than permanent access keys wherever practical.
+## 13. Project Principles
 
-## 4. Target Architecture and DevOps Workflow
+- Infrastructure as Code wherever practical.
+- Least-privilege IAM permissions.
+- Secure container defaults.
+- Automated testing and validation.
+- Observable and maintainable application infrastructure.
+- Cost-conscious AWS resource management.
+- Incremental implementation and verification.
+- Clear separation between implemented capabilities and planned improvements.
 
-The intended workflow is:
+---
 
-1. Developers make changes in feature branches.
-2. Changes are pushed to GitHub.
-3. A pull request is opened against `main`.
-4. GitHub triggers Jenkins through a webhook.
-5. Jenkins runs automated tests and code-quality checks.
-6. Security scanning checks the application and Terraform configuration.
-7. Approved changes are merged into `main`.
-8. Jenkins deploys the application and infrastructure changes through controlled stages.
-9. AWS services run the application.
-10. CloudWatch and additional observability tools collect operational telemetry.
-11. Alerts are delivered through Slack.
-
-## 5. AWS Security and Secrets Management
-
-AWS Secrets Manager will be used for genuine application and integration secrets, including:
-
-- Slack incoming webhook URLs.
-- Third-party API credentials when required.
-- Other runtime integration credentials as the application evolves.
-
-The project will demonstrate:
-
-- IAM least privilege.
-- KMS encryption.
-- Secrets Manager access policies.
-- Secure runtime secret retrieval.
-- Secret rotation considerations.
-- CloudTrail auditing.
-- Secure CI/CD authentication.
-- Separation of application, infrastructure and deployment permissions.
-
-AWS access keys will not be hardcoded into application code or committed to the repository.
-
-## 6. Implementation Roadmap
-
-| Phase | Deliverable |
-|---|---|
-| 1 | Repository setup and project organization |
-| 2 | Python application refactoring and improvements |
-| 3 | Unit testing and code quality automation |
-| 4 | Frontend and API improvements |
-| 5 | Terraform infrastructure implementation |
-| 6 | AWS deployment and application validation |
-| 7 | AWS Secrets Manager and security implementation |
-| 8 | Jenkins and GitHub CI/CD pipeline |
-| 9 | DevSecOps and automated security scanning |
-| 10 | CloudWatch monitoring, logging and alerting |
-| 11 | Prometheus, Grafana and Loki observability integration |
-| 12 | Slack notifications and operational automation |
-| 13 | Reliability, backup, recovery and production-readiness improvements |
-| 14 | Optional Docker, Kubernetes and Helm learning extension |
-
-## 7. Development Environment
-
-Initial development environment:
-
-- OS: Ubuntu 24.04 LTS on WSL2.
-- Cloud provider: AWS.
-- AWS Region: us-east-2 (Ohio).
-- Programming language: Python.
-- Source control: Git and GitHub.
-- Infrastructure as Code: Terraform.
-
-## 8. Project Principles
-
-- Build incrementally and validate every stage.
-- Use reusable and maintainable infrastructure code.
-- Apply least-privilege security principles.
-- Automate repetitive tasks.
-- Keep secrets out of source control.
-- Separate development and production configurations.
-- Monitor application health and infrastructure performance.
-- Keep infrastructure costs under control.
-- Document implementation decisions and troubleshooting.
-- Use Git commits and pull requests to demonstrate engineering discipline.
-
-## 9. Project Status
-
-**Current status:** Initial repository created. Application modernization and development environment setup in progress.
-
-This is an evolving hands-on project. Technologies listed in the roadmap represent intended learning and implementation areas; they should not be interpreted as already deployed or configured.
+**Project status:** AWS serverless backend deployed and integration-tested. Kubernetes frontend deployed locally and successfully integrated with the AWS backend. CI/CD, security automation, and observability capabilities are implemented incrementally.
