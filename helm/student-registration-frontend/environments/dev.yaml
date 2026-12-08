@@ -1,4 +1,9 @@
 replicaCount: 1
+apiEndpoint: "https://gi2lsrr3n9.execute-api.us-east-1.amazonaws.com"
+image:
+  repository: student-registration-frontend
+  tag: dev-runtime-config
+  pullPolicy: IfNotPresent
 
 resources:
   requests:

@@ -13,12 +13,9 @@ RUN apk upgrade --no-cache
 # Copy custom Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-ARG API_ENDPOINT
+
 
 COPY config.js /usr/share/nginx/html/config.js
-
-RUN sed -i "s|__API_ENDPOINT__|${API_ENDPOINT}|g" \
-    /usr/share/nginx/html/config.js
 USER 101
 # Copy frontend application
 COPY index.html /usr/share/nginx/html/index.html

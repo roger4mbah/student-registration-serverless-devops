@@ -36,7 +36,15 @@ jobs:
             --pull \
             -t student-registration-frontend:ci \
             ./frontend
+      - name: Verify runtime configuration placeholder
+        run: |
+          docker run --rm \
+            --entrypoint cat \
+            student-registration-frontend:ci \
+            /usr/share/nginx/html/config.js \
+            | grep -Fq 'API_ENDPOINT: "__API_ENDPOINT__"'
 
+          echo "Runtime configuration placeholder verified"
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
         with:

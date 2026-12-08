@@ -9,6 +9,7 @@ name: Helm Chart Validation
       - "helm/**"
       - "k8s/**"
       - ".github/workflows/helm-validation.yml"
+      - "frontend/**"
 
   pull_request:
     branches:
@@ -17,6 +18,7 @@ name: Helm Chart Validation
       - "helm/**"
       - "k8s/**"
       - ".github/workflows/helm-validation.yml"
+      - "frontend/**"
 
   workflow_dispatch:
 
@@ -64,7 +66,30 @@ jobs:
             helm/student-registration-frontend \
             -f helm/student-registration-frontend/environments/prod.yaml \
             > /tmp/frontend-prod-rendered.yaml
+      - name: Validate runtime API configuration
+        run: |
+          for env in dev staging prod; do
+            rendered="/tmp/frontend-${env}-rendered.yaml"
 
+            if ! grep -Fq \
+              'API_ENDPOINT: "https://gi2lsrr3n9.execute-api.us-east-1.amazonaws.com"' \
+              "$rendered"; then
+              echo "API endpoint missing or incorrect for ${env}"
+              exit 1
+            fi
+
+            if ! grep -Fq "name: frontend-${env}-frontend-config" "$rendered"; then
+              echo "Frontend ConfigMap missing for ${env}"
+              exit 1
+            fi
+
+            if ! grep -Fq 'mountPath: /usr/share/nginx/html/config.js' "$rendered"; then
+              echo "Runtime config mount missing for ${env}"
+              exit 1
+            fi
+
+            echo "${env}: runtime configuration validated"
+          done
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
