@@ -11,6 +11,11 @@ metadata:
 spec:
   replicas: {{ .Values.replicaCount }}
 
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: student-registration-frontend
