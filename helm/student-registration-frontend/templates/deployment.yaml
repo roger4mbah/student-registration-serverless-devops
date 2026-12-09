@@ -9,7 +9,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
 
   strategy:
     type: RollingUpdate
