@@ -18,8 +18,11 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY config.js /usr/share/nginx/html/config.js
 USER 101
 # Copy frontend application
+# Copy frontend application
 COPY index.html /usr/share/nginx/html/index.html
 
+# Copy static frontend assets
+COPY assets/ /usr/share/nginx/html/assets/
 # Document the unprivileged Nginx port
 EXPOSE 8080
 
