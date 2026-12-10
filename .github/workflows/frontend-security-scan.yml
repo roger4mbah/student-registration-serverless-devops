@@ -8,6 +8,7 @@ name: Frontend Docker Security Scan
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-security-scan.yml"
+      - "scripts/deploy-frontend.sh"
 
   pull_request:
     branches:
@@ -15,6 +16,7 @@ name: Frontend Docker Security Scan
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-security-scan.yml"
+      - "scripts/deploy-frontend.sh"
 
   workflow_dispatch:
 
