@@ -37,6 +37,7 @@ jobs:
         run: |
           docker build \
             --pull \
+            --build-arg FRONTEND_IMAGE_TAG="${GITHUB_SHA}" \
             -t student-registration-frontend:ci \
             ./frontend
 
@@ -49,6 +50,16 @@ jobs:
             | grep -Fq 'API_ENDPOINT: "__API_ENDPOINT__"'
 
           echo "Runtime configuration placeholder verified"
+
+      - name: Verify frontend image tag
+        run: |
+          docker run --rm \
+            --entrypoint grep \
+            student-registration-frontend:ci \
+            -Fq "Image tag: ${GITHUB_SHA}" \
+            /usr/share/nginx/html/index.html
+
+          echo "Frontend image tag verified: ${GITHUB_SHA}"
 
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241

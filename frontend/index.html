@@ -226,6 +226,15 @@
             font-size: 0.8rem;
         }
 
+        footer .build-tag {
+            display: block;
+            margin-top: 6px;
+            color: #52617a;
+            font-family: monospace;
+            font-size: 0.75rem;
+            overflow-wrap: anywhere;
+        }
+
         @media (max-width: 767px) {
             .container {
                 margin-top: 20px;
@@ -636,8 +645,9 @@
         });
 
     </script>
-<footer style="text-align:center; padding:12px; color:#777; font-size:12px;">
-  Frontend build: rolling-v1
+<footer>
+  Student Registration Frontend
+  <span class="build-tag">Image tag: __FRONTEND_IMAGE_TAG__</span>
 </footer>
 </body>
 </html>

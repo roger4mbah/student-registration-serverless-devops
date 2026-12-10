@@ -16,13 +16,17 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 
 COPY config.js /usr/share/nginx/html/config.js
-USER 101
-# Copy frontend application
-# Copy frontend application
-COPY index.html /usr/share/nginx/html/index.html
 
-# Copy static frontend assets
+# Copy frontend application and static assets
+COPY index.html /usr/share/nginx/html/index.html
 COPY assets/ /usr/share/nginx/html/assets/
+
+# Embed the immutable Git commit SHA in the frontend footer
+ARG FRONTEND_IMAGE_TAG=local
+RUN sed -i "s/__FRONTEND_IMAGE_TAG__/${FRONTEND_IMAGE_TAG}/g" /usr/share/nginx/html/index.html
+
+# Run Nginx as the unprivileged user
+USER 101
 # Document the unprivileged Nginx port
 EXPOSE 8080
 
