@@ -22,6 +22,7 @@ variable "frontend_origins" {
 
   default = [
     "http://localhost:8084",
-    "http://k8s-studentr-studentr-f2b05ae924-1182261484.us-east-1.elb.amazonaws.com"
+    "http://k8s-studentr-studentr-f2b05ae924-1182261484.us-east-1.elb.amazonaws.com",
+    "http://k8s-default-studentr-12309a818b-1863554007.us-east-1.elb.amazonaws.com"
   ]
 }
