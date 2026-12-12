@@ -1,0 +1,33 @@
+aws_region              = "us-east-1"
+cluster_name            = "student-registration-eks"
+kubernetes_version      = "1.37"
+vpc_cidr                = "10.20.0.0/16"
+cluster_admin_principal_arn = "REPLACE_WITH_IAM_USER_OR_ROLE_ARN"
+eks_api_admin_cidrs     = ["71.120.22.95/32"]
+
+availability_zones = [
+  "us-east-1a",
+  "us-east-1b",
+  "us-east-1c"
+]
+
+public_subnets = [
+  "10.20.1.0/24",
+  "10.20.2.0/24",
+  "10.20.3.0/24"
+]
+
+private_subnets = [
+  "10.20.11.0/24",
+  "10.20.12.0/24",
+  "10.20.13.0/24"
+]
+
+node_instance_types = ["m7i.large"]
+node_min_size       = 3
+node_max_size       = 3
+node_desired_size   = 3
+node_disk_size      = 50
+
+project_name = "student-registration"
+environment  = "aws-lab"

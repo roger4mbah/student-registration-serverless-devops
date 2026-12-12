@@ -5,7 +5,7 @@ resource "aws_apigatewayv2_api" "students" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = [var.frontend_origin]
+    allow_origins = var.frontend_origins
     allow_methods = ["GET", "POST", "OPTIONS"]
     allow_headers = ["content-type"]
     max_age       = 300

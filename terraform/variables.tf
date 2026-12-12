@@ -16,9 +16,12 @@ variable "environment" {
   default     = "dev"
 }
 
+variable "frontend_origins" {
+  description = "Allowed browser origins for API requests"
+  type        = list(string)
 
-variable "frontend_origin" {
-  description = "Allowed browser origin for API requests"
-  type        = string
-  default     = "http://localhost:8084"
+  default = [
+    "http://localhost:8084",
+    "http://k8s-studentr-studentr-f2b05ae924-1182261484.us-east-1.elb.amazonaws.com"
+  ]
 }
