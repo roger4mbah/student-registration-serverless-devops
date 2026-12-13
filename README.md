@@ -383,4 +383,18 @@ AWS infrastructure is deployed in `us-east-1`.
 
 ---
 
+## 14. Observability Documentation
+
+The EKS observability implementation uses Grafana Alloy, Loki, and Grafana
+for centralized Kubernetes log collection, aggregation, and visualization.
+
+See the detailed implementation guide:
+
+- [EKS Observability – Loki, Alloy, and Grafana](docs/eks-observability.md)
+
+The guide covers architecture, Helm deployments, Alloy configuration,
+Loki storage and retention, Grafana dashboards, LogQL queries,
+validation, and operational commands.
+
+---
 **Project status:** AWS serverless backend deployed and integration-tested. Kubernetes frontend deployed locally and successfully integrated with the AWS backend. CI/CD, security automation, and observability capabilities are implemented incrementally.
