@@ -112,7 +112,7 @@ jobs:
 
   deploy-frontend-eks:
     name: Deploy Frontend to Amazon EKS
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, eks-deploy]
     needs: frontend-security-scan
 
     if: >-
