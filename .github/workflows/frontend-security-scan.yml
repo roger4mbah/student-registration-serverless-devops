@@ -164,7 +164,7 @@ jobs:
             --name "$EKS_CLUSTER" \
             --region "$AWS_REGION"
 
-          kubectl get nodes
+          kubectl get pods --namespace "$K8S_NAMESPACE"
 
       - name: Validate Helm chart
         run: |
