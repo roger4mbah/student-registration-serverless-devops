@@ -1,5 +1,5 @@
 ---
-name: Frontend Docker Security Scan
+name: Frontend Docker Security Scan and EKS Deployment
 
 "on":
   push:
@@ -7,16 +7,20 @@ name: Frontend Docker Security Scan
       - main
     paths:
       - "frontend/**"
+      - "helm/student-registration-frontend/**"
       - ".github/workflows/frontend-security-scan.yml"
       - "scripts/deploy-frontend.sh"
+      - "scripts/deploy-frontend-eks.sh"
 
   pull_request:
     branches:
       - main
     paths:
       - "frontend/**"
+      - "helm/student-registration-frontend/**"
       - ".github/workflows/frontend-security-scan.yml"
       - "scripts/deploy-frontend.sh"
+      - "scripts/deploy-frontend-eks.sh"
 
   workflow_dispatch:
 
@@ -105,3 +109,150 @@ jobs:
           path: security-reports/frontend-image-scan.json
           if-no-files-found: warn
           retention-days: 30
+
+  deploy-frontend-eks:
+    name: Deploy Frontend to Amazon EKS
+    runs-on: ubuntu-latest
+    needs: frontend-security-scan
+
+    if: >-
+      ${{
+        github.ref == 'refs/heads/main' &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: us-east-1
+      EKS_CLUSTER: student-registration-eks
+      K8S_NAMESPACE: default
+      HELM_RELEASE: frontend-runtime-config
+      IMAGE_REPOSITORY: ghcr.io/roger4mbah/student-registration-frontend
+      API_ENDPOINT: https://gi2lsrr3n9.execute-api.us-east-1.amazonaws.com
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActionsEKSDeployment
+
+      - name: Verify AWS identity
+        run: |
+          aws sts get-caller-identity
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.0
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.22.1
+
+      - name: Connect to EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name "$EKS_CLUSTER" \
+            --region "$AWS_REGION"
+
+          kubectl get nodes
+
+      - name: Validate Helm chart
+        run: |
+          helm lint helm/student-registration-frontend \
+            --set-string apiEndpoint="$API_ENDPOINT"
+
+      - name: Deploy frontend
+        run: |
+          IMAGE_TAG="${GITHUB_SHA}"
+          IMAGE="${IMAGE_REPOSITORY}:${IMAGE_TAG}"
+
+          echo "Deploying image: $IMAGE"
+
+          helm upgrade "$HELM_RELEASE" \
+            helm/student-registration-frontend \
+            --namespace "$K8S_NAMESPACE" \
+            --reuse-values \
+            --set-string apiEndpoint="$API_ENDPOINT" \
+            --set image.repository="$IMAGE_REPOSITORY" \
+            --set image.tag="$IMAGE_TAG" \
+            --set image.pullPolicy=IfNotPresent \
+            --wait \
+            --atomic \
+            --timeout 5m
+
+      - name: Verify frontend rollout
+        run: |
+          kubectl rollout status \
+            deployment/frontend-runtime-config \
+            --namespace "$K8S_NAMESPACE" \
+            --timeout=180s
+
+          kubectl wait \
+            --for=condition=Ready pod \
+            -l "app.kubernetes.io/instance=$HELM_RELEASE" \
+            --namespace "$K8S_NAMESPACE" \
+            --timeout=180s
+
+      - name: Verify deployed image
+        run: |
+          EXPECTED_IMAGE="${IMAGE_REPOSITORY}:${GITHUB_SHA}"
+
+          DEPLOYED_IMAGE="$(
+            kubectl get deployment frontend-runtime-config \
+              --namespace "$K8S_NAMESPACE" \
+              -o jsonpath='{.spec.template.spec.containers[0].image}'
+          )"
+
+          echo "Expected: $EXPECTED_IMAGE"
+          echo "Deployed: $DEPLOYED_IMAGE"
+
+          [[ "$DEPLOYED_IMAGE" == "$EXPECTED_IMAGE" ]] || {
+            echo "ERROR: Deployed image does not match expected image"
+            exit 1
+          }
+
+      - name: Verify ALB health endpoint
+        run: |
+          ALB_HOST="$(
+            kubectl get ingress student-registration-frontend \
+              --namespace "$K8S_NAMESPACE" \
+              -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+          )"
+
+          [[ -n "$ALB_HOST" ]] || {
+            echo "ERROR: ALB hostname not found"
+            exit 1
+          }
+
+          echo "ALB hostname: $ALB_HOST"
+
+          curl \
+            --fail \
+            --silent \
+            --show-error \
+            --retry 12 \
+            --retry-delay 10 \
+            --retry-connrefused \
+            --max-time 20 \
+            --output /dev/null \
+            "http://${ALB_HOST}/health"
+
+          echo "ALB health check passed"
+
+      - name: Deployment summary
+        if: success()
+        run: |
+          echo "Frontend deployment completed successfully."
+          echo "Image: ${IMAGE_REPOSITORY}:${GITHUB_SHA}"
+          echo "Cluster: ${EKS_CLUSTER}"
+          echo "Namespace: ${K8S_NAMESPACE}"
