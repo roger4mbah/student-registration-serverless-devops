@@ -360,7 +360,119 @@
 
         .nav-toggle { display: none; }
 
+        .welcome-panel {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 26px;
+            padding: 34px 38px;
+            border-radius: 20px;
+            color: white;
+            background: linear-gradient(115deg, #17233f 0%, #3157d5 100%);
+            box-shadow: 0 16px 36px rgba(35, 55, 100, .16);
+        }
+
+        .welcome-panel::after {
+            content: "";
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            right: -65px;
+            top: -105px;
+            border: 35px solid rgba(255,255,255,.08);
+            border-radius: 50%;
+        }
+
+        .welcome-copy { position: relative; z-index: 1; }
+
+        .welcome-eyebrow {
+            margin-bottom: 9px;
+            color: #c5d4ff;
+            font-size: .76rem;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+
+        .welcome-panel h1 {
+            margin-bottom: 9px !important;
+            color: white;
+            font-size: clamp(1.8rem, 4vw, 2.45rem);
+            letter-spacing: -1px;
+        }
+
+        .welcome-panel p {
+            max-width: 570px;
+            margin: 0;
+            color: #e0e8ff;
+            line-height: 1.65;
+        }
+
+        .welcome-action {
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+            padding: 13px 20px;
+            border-radius: 10px;
+            color: #2444b5;
+            background: white;
+            font-weight: 750;
+            text-decoration: none;
+            box-shadow: 0 7px 18px rgba(0,0,0,.12);
+        }
+
+        .welcome-action:hover {
+            color: #17233f;
+            background: #edf2ff;
+            text-decoration: none;
+        }
+
+        .dashboard-stats { margin-bottom: 30px; }
+
+        .stat-card {
+            height: 100%;
+            padding: 21px 22px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 8px 24px rgba(32,50,90,.055);
+        }
+
+        .stat-label {
+            margin-bottom: 9px;
+            color: var(--muted);
+            font-size: .83rem;
+            font-weight: 650;
+        }
+
+        .stat-value {
+            color: var(--ink);
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -.7px;
+        }
+
+        .stat-note {
+            margin-top: 4px;
+            color: #8793a8;
+            font-size: .76rem;
+        }
+
+        .site-footer .footer-copy { line-height: 1.6; }
+
         @media (max-width: 767px) {
+            .welcome-panel {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 27px 23px;
+            }
+
+            .welcome-action { align-self: flex-start; }
+            .stat-card { padding: 18px; }
+
             .site-nav-inner {
                 width: calc(100% - 32px);
                 min-height: 68px;
@@ -490,10 +602,42 @@
             alt="Student Registration Portal — Register, Learn, Succeed"
             class="hero-banner"
         >
-        <h1 class="text-center mb-4">Student Registration Portal</h1>
-        <p class="page-subtitle">
-            A simpler way to register, manage, and keep track of students.
-        </p>
+        <section class="welcome-panel" aria-labelledby="dashboard-heading">
+            <div class="welcome-copy">
+                <div class="welcome-eyebrow">Student management dashboard</div>
+                <h1 id="dashboard-heading">Welcome to your portal</h1>
+                <p>
+                    Manage student registrations and explore your student directory
+                    from one simple place.
+                </p>
+            </div>
+            <a class="welcome-action" href="#signup">+ Register a Student</a>
+        </section>
+
+        <section class="row dashboard-stats" aria-label="Student dashboard statistics">
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <div class="stat-label">Students loaded</div>
+                    <div class="stat-value" id="studentsLoadedStat">0</div>
+                    <div class="stat-note">Records currently displayed</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <div class="stat-label">Page size</div>
+                    <div class="stat-value" id="pageSizeStat">10</div>
+                    <div class="stat-note">Records requested per page</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <div class="stat-label">Next page</div>
+                    <div class="stat-value" id="nextPageStat">—</div>
+                    <div class="stat-note">Additional records available</div>
+                </div>
+            </div>
+        </section>
+
         <div class="row">
 
             <!-- Student Signup Section -->
@@ -652,6 +796,19 @@
         const tableBody = document.querySelector("#studentsTable tbody");
         const listMessage = document.getElementById("listMessage");
 
+        const studentsLoadedStat = document.getElementById("studentsLoadedStat");
+        const pageSizeStat = document.getElementById("pageSizeStat");
+        const nextPageStat = document.getElementById("nextPageStat");
+
+        let studentsLoaded = 0;
+
+        pageSizeStat.textContent = PAGE_SIZE;
+
+        function updateDashboardStats() {
+            studentsLoadedStat.textContent = studentsLoaded;
+            nextPageStat.textContent =
+                nextToken === null ? "No" : "Available";
+        }
 
         function getApiEndpoint() {
             if (!API_ENDPOINT) {
@@ -757,7 +914,10 @@
                 row.insertCell().textContent = student.age;
                 row.insertCell().textContent = student.email;
                 row.insertCell().textContent = student.country;
+                studentsLoaded++;
             }
+
+            updateDashboardStats();
         }
 
 
@@ -782,6 +942,8 @@
             if (!loadMore) {
                 tableBody.innerHTML = "";
                 nextToken = null;
+                studentsLoaded = 0;
+                updateDashboardStats();
             }
 
             try {
@@ -818,6 +980,7 @@
                 }
 
                 nextToken = data.nextToken || null;
+                updateDashboardStats();
 
                 loadMoreButton.disabled = !nextToken;
 
@@ -858,6 +1021,13 @@
 
     </script>
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentYear = document.getElementById("currentYear");
+            if (currentYear) {
+                currentYear.textContent = new Date().getFullYear();
+            }
+        });
+
         const siteNavigation = document.querySelector(".site-nav");
         const navigationToggle = document.querySelector(".nav-toggle");
 
@@ -912,7 +1082,9 @@
     <p class="footer-copy">
         A simpler way to register, manage, and keep track of students.
     </p>
-    <span class="build-tag">Build: __FRONTEND_IMAGE_TAG__</span>
+    <span class="footer-copy">
+        © <span id="currentYear"></span> Student Registration Portal. All rights reserved.
+    </span>
 </footer>
 </body>
 </html>

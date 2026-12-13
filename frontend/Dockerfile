@@ -21,9 +21,7 @@ COPY config.js /usr/share/nginx/html/config.js
 COPY index.html /usr/share/nginx/html/index.html
 COPY assets/ /usr/share/nginx/html/assets/
 
-# Embed the immutable Git commit SHA in the frontend footer
-ARG FRONTEND_IMAGE_TAG=local
-RUN sed -i "s/__FRONTEND_IMAGE_TAG__/${FRONTEND_IMAGE_TAG}/g" /usr/share/nginx/html/index.html
+# The frontend footer displays the current copyright year.
 
 # Run Nginx as the unprivileged user
 USER 101
