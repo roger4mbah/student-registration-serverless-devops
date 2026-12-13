@@ -56,7 +56,7 @@ jobs:
           docker run --rm \
             --entrypoint grep \
             student-registration-frontend:ci \
-            -Fq "Image tag: ${GITHUB_SHA}" \
+            -Fq "Build: ${GITHUB_SHA}" \
             /usr/share/nginx/html/index.html
 
           echo "Frontend image tag verified: ${GITHUB_SHA}"
