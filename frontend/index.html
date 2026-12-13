@@ -261,7 +261,152 @@
             overflow-wrap: anywhere;
         }
 
+        .site-nav {
+            position: relative;
+            z-index: 1000;
+            background: linear-gradient(110deg, #17233f, #263d68);
+            box-shadow: 0 8px 24px rgba(23, 35, 63, 0.16);
+        }
+
+        .site-nav-inner {
+            width: min(1180px, calc(100% - 40px));
+            min-height: 76px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            color: white;
+            font-size: 1.08rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .nav-brand:hover { color: white; text-decoration: none; }
+        .nav-brand-accent { color: #9fb6ff; }
+
+        .nav-brand-mark {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--primary);
+            color: white;
+            font-size: .82rem;
+        }
+
+        .nav-links { display: flex; align-items: center; gap: 8px; }
+
+        .nav-link-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border: 0;
+            border-radius: 9px;
+            color: #e6edfc;
+            background: transparent;
+            font: inherit;
+            font-size: .93rem;
+            font-weight: 650;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .nav-link-item:hover,
+        .nav-link-item:focus-visible,
+        .nav-dropdown.is-open > .nav-link-item {
+            color: white;
+            background: rgba(255,255,255,.12);
+            text-decoration: none;
+        }
+
+        .nav-dropdown { position: relative; }
+
+        .nav-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            min-width: 220px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 16px 36px rgba(20,35,70,.18);
+        }
+
+        .nav-dropdown-menu[hidden] { display: none; }
+
+        .nav-dropdown-menu a {
+            display: block;
+            padding: 11px 12px;
+            border-radius: 8px;
+            color: #263653;
+            font-size: .9rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .nav-dropdown-menu a:hover {
+            color: var(--primary-dark);
+            background: #f0f4ff;
+        }
+
+        .nav-toggle { display: none; }
+
         @media (max-width: 767px) {
+            .site-nav-inner {
+                width: calc(100% - 32px);
+                min-height: 68px;
+                flex-wrap: wrap;
+            }
+
+            .nav-toggle {
+                display: block;
+                width: 44px;
+                height: 42px;
+                padding: 9px;
+                border: 1px solid rgba(255,255,255,.25);
+                border-radius: 9px;
+                background: rgba(255,255,255,.08);
+            }
+
+            .nav-toggle span {
+                display: block;
+                height: 2px;
+                margin: 5px 0;
+                background: white;
+            }
+
+            .nav-links {
+                display: none;
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                padding: 8px 0 16px;
+            }
+
+            .site-nav.is-open .nav-links { display: flex; }
+
+            .nav-link-item { width: 100%; justify-content: space-between; }
+
+            .nav-dropdown-menu {
+                position: static;
+                margin: 4px 0 8px;
+                background: rgba(255,255,255,.07);
+                border-color: rgba(255,255,255,.12);
+                box-shadow: none;
+            }
+
+            .nav-dropdown-menu a { color: #e6edfc; }
+            .nav-dropdown-menu a:hover { color: white; background: rgba(255,255,255,.12); }
+
             .container {
                 margin-top: 20px;
             }
@@ -296,7 +441,48 @@
     </style>
 </head>
 
-<body>
+<body id="top">
+
+    <header class="site-nav">
+        <div class="site-nav-inner">
+            <a class="nav-brand" href="#top">
+                <span class="nav-brand-mark">SR</span>
+                <span>Student<span class="nav-brand-accent">Portal</span></span>
+            </a>
+
+            <button class="nav-toggle" type="button"
+                aria-label="Toggle navigation" aria-expanded="false"
+                aria-controls="primary-navigation">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
+                <a class="nav-link-item" href="#top">Home</a>
+
+                <div class="nav-dropdown">
+                    <button class="nav-link-item nav-dropdown-toggle" type="button"
+                        aria-expanded="false" aria-controls="students-menu">
+                        Students <span aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav-dropdown-menu" id="students-menu" hidden>
+                        <a href="#signup">Register Student</a>
+                        <a href="#students">Student Directory</a>
+                    </div>
+                </div>
+
+                <div class="nav-dropdown">
+                    <button class="nav-link-item nav-dropdown-toggle" type="button"
+                        aria-expanded="false" aria-controls="portal-menu">
+                        Portal <span aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav-dropdown-menu" id="portal-menu" hidden>
+                        <a href="#top">Overview</a>
+                        <a href="#about">About this portal</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
 
     <div class="container">
 	<img
@@ -311,7 +497,7 @@
         <div class="row">
 
             <!-- Student Signup Section -->
-            <div class="col-md-6 mb-4">
+            <div class="col-md-6 mb-4" id="signup">
                 <div class="section-card">
 
                     <h3 class="text-center mb-4">Student Signup</h3>
@@ -385,7 +571,7 @@
             </div>
 
             <!-- Student Listing Section -->
-            <div class="col-md-6 mb-4">
+            <div class="col-md-6 mb-4" id="students">
                 <div class="section-card">
 
                     <h3 class="text-center mb-4">List Students</h3>
@@ -671,7 +857,57 @@
         });
 
     </script>
-<footer class="site-footer">
+    <script>
+        const siteNavigation = document.querySelector(".site-nav");
+        const navigationToggle = document.querySelector(".nav-toggle");
+
+        function closeNavigationDropdowns(except = null) {
+            document.querySelectorAll(".nav-dropdown").forEach(function(dropdown) {
+                if (dropdown === except) return;
+                dropdown.classList.remove("is-open");
+                dropdown.querySelector(".nav-dropdown-toggle").setAttribute("aria-expanded", "false");
+                dropdown.querySelector(".nav-dropdown-menu").hidden = true;
+            });
+        }
+
+        document.querySelectorAll(".nav-dropdown-toggle").forEach(function(toggle) {
+            toggle.addEventListener("click", function() {
+                const dropdown = toggle.closest(".nav-dropdown");
+                const menu = document.getElementById(toggle.getAttribute("aria-controls"));
+                const open = menu.hidden;
+                closeNavigationDropdowns(dropdown);
+                menu.hidden = !open;
+                dropdown.classList.toggle("is-open", open);
+                toggle.setAttribute("aria-expanded", String(open));
+            });
+        });
+
+        navigationToggle.addEventListener("click", function() {
+            const open = siteNavigation.classList.toggle("is-open");
+            navigationToggle.setAttribute("aria-expanded", String(open));
+        });
+
+        document.addEventListener("click", function(event) {
+            if (!siteNavigation.contains(event.target)) closeNavigationDropdowns();
+        });
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                closeNavigationDropdowns();
+                siteNavigation.classList.remove("is-open");
+                navigationToggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.querySelectorAll(".nav-dropdown-menu a, .nav-links > a").forEach(function(link) {
+            link.addEventListener("click", function() {
+                closeNavigationDropdowns();
+                siteNavigation.classList.remove("is-open");
+                navigationToggle.setAttribute("aria-expanded", "false");
+            });
+        });
+    </script>
+<footer class="site-footer" id="about">
     <div class="footer-brand">Student Registration Portal</div>
     <p class="footer-copy">
         A simpler way to register, manage, and keep track of students.
