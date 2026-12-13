@@ -29,6 +29,8 @@
 
         body {
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
             background:
                 radial-gradient(ellipse at top left, rgba(90, 130, 255, 0.12), transparent 38%),
                 linear-gradient(145deg, #f4f7ff 0%, #eef2fa 100%);
@@ -38,15 +40,17 @@
         }
 
         .container {
+            width: 100%;
             max-width: 1180px;
+            flex: 1 0 auto;
             margin-top: 42px;
             margin-bottom: 24px;
         }
 
         .hero-banner {
             width: 100%;
-            max-height: 300px;
-            object-fit: cover;
+            height: auto;
+            max-height: none;
             display: block;
             margin: 0 auto 32px;
             border-radius: 22px;
@@ -219,19 +223,41 @@
             margin-top: 15px;
         }
 
-        footer {
+        .site-footer {
+            flex-shrink: 0;
+            margin-top: 40px;
+            padding: 32px 20px 26px;
+            color: #d7e0f3;
             text-align: center;
-            padding: 20px 12px;
-            color: #8995aa;
-            font-size: 0.8rem;
+            background: linear-gradient(135deg, #17233f 0%, #263d68 100%);
+            border-top: 3px solid var(--primary);
+            box-shadow: 0 -10px 30px rgba(23, 35, 63, 0.08);
         }
 
-        footer .build-tag {
-            display: block;
-            margin-top: 6px;
-            color: #52617a;
+        .footer-brand {
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: 750;
+            letter-spacing: 0.2px;
+        }
+
+        .footer-copy {
+            margin: 8px 0 0;
+            color: #b9c7df;
+            font-size: 0.88rem;
+        }
+
+        .site-footer .build-tag {
+            display: inline-block;
+            max-width: 100%;
+            margin-top: 16px;
+            padding: 6px 12px;
+            color: #dce6fa;
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 7px;
             font-family: monospace;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             overflow-wrap: anywhere;
         }
 
@@ -645,9 +671,12 @@
         });
 
     </script>
-<footer>
-  Student Registration Frontend
-  <span class="build-tag">Image tag: __FRONTEND_IMAGE_TAG__</span>
+<footer class="site-footer">
+    <div class="footer-brand">Student Registration Portal</div>
+    <p class="footer-copy">
+        A simpler way to register, manage, and keep track of students.
+    </p>
+    <span class="build-tag">Build: __FRONTEND_IMAGE_TAG__</span>
 </footer>
 </body>
 </html>
